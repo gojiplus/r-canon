@@ -66,13 +66,13 @@ for repo in "$@"; do
   # Except the files drift.R names as legitimate. rhub.yaml is written by
   # rhub::rhub_setup() and the release checklist in STANDARD.md uses it;
   # statistical-tests.yml is guess's own, named there as the one bespoke
-  # workflow the fleet has; sphinx-docs.yml is the alternative site build.
+  # workflow the fleet has.
   # Deleting what the audit allows made this script and that one disagree
   # about the standard, which is the drift this repo exists to prevent.
   existing=()
   while IFS= read -r -d '' f; do
     case "${f##*/}" in
-      rhub.yaml|rhub.yml|statistical-tests.yml|sphinx-docs.yml) continue ;;
+      rhub.yaml|rhub.yml|statistical-tests.yml) continue ;;
     esac
     existing+=("$f")
   done < <(find "$wf" -maxdepth 1 \( -name '*.yml' -o -name '*.yaml' \) -print0 2>/dev/null | sort -z)
@@ -97,15 +97,6 @@ jobs:
     uses: $CANON/.github/workflows/reusable-check.yml@$REF
 YAML
 
-  # At most one workflow may deploy. A sphinx-docs.yml that passes
-  # deploy: true publishes the site, so the pkgdown shim would race it for the
-  # same Pages deployment. One without it is a parallel build uploading an
-  # artifact, which is how a package compares the two before switching, and
-  # pkgdown stays the published site.
-  if [ -f "$wf/sphinx-docs.yml" ] && grep -qE '^[[:space:]]*deploy:[[:space:]]*true[[:space:]]*$' "$wf/sphinx-docs.yml"; then
-    echo "$name: deploys a Sphinx site; skipping the pkgdown shim"
-    rm -f "$wf/pkgdown.yml"
-  else
   cat > "$wf/pkgdown.yml" <<YAML
 name: pkgdown
 
@@ -130,7 +121,6 @@ jobs:
       id-token: write
     uses: $CANON/.github/workflows/reusable-pkgdown.yml@$REF
 YAML
-  fi
 
   cat > "$wf/test-coverage.yml" <<YAML
 name: test-coverage
