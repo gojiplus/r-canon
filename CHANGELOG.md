@@ -9,6 +9,9 @@ its own.
 
 ## [Unreleased]
 
+- Check both naming styles in checkmate and flag direct integer conversions
+  that can silently truncate count arguments.
+
 - Add `tools/review.R` for a local advisory review of naming, imports,
   unreachable code, unused helpers and duplicate function bodies.
 

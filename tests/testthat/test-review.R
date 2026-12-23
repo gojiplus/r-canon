@@ -169,3 +169,35 @@ testthat::test_that("exact counts accept both R numeric types and reject nearby 
   invalid <- list(2 - 1e-9, 2 + 1e-9, 0, -1, Inf, NA, NULL, "2", c(2, 3))
   testthat::expect_false(any(vapply(invalid, valid, logical(1))))
 })
+
+testthat::test_that("checkmate camel case aliases get the same tolerance advisory", {
+  path <- review_fixture(tempfile())
+  on.exit(unlink(path, recursive = TRUE))
+  cat("importFrom(checkmate, assertCount, testInt)\n",
+      file = file.path(path, "NAMESPACE"), append = TRUE)
+  writeLines(c(
+    "assertCount(k, positive = TRUE)", "testInt(year)",
+    "checkmate::checkIntegerish(n, len = 1L)", "checkmate::assertInt(index)",
+    "assertCount(k, tol = 0)", "other::testInt(n)", "checkmate::checkIntegerish(x, len = 2)"
+  ), file.path(path, "R", "input.R"))
+  hits <- lintr::lint_package(path, linters = review_linters(path)["count_tolerance_linter"])
+  testthat::expect_equal(vapply(hits, function(x) x$line_number, integer(1)), 1:4)
+})
+
+testthat::test_that("direct first conversions of count arguments are advisory", {
+  path <- review_fixture(tempfile())
+  on.exit(unlink(path, recursive = TRUE))
+  writeLines(c(
+    "fit <- function(k) as.integer(k)",
+    "sample_rows <- function(values) list(rows = base::as.integer(values))",
+    "run <- function(n_items) as.integer(n_items)",
+    "check <- function(k) { checkmate::assert_count(k, tol = 0); as.integer(k) }",
+    "other <- function(k) other::as.integer(k)",
+    "labels <- function(x) as.integer(x)",
+    "derived <- function(k) as.integer(length(k))",
+    "local <- function() as.integer(k)",
+    "as.integer(n)"
+  ), file.path(path, "R", "input.R"))
+  hits <- lintr::lint_package(path, linters = review_linters(path)["count_coercion_linter"])
+  testthat::expect_equal(vapply(hits, function(x) x$line_number, integer(1)), 1:3)
+})

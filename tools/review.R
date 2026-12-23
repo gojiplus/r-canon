@@ -35,7 +35,9 @@ qualified_call_linter <- function(imports) {
 }
 
 count_tolerance_linter <- function(imports) {
-  checks <- outer(c("assert", "test", "check"), c("count", "int"), paste, sep = "_")
+  prefixes <- c("assert", "test", "check")
+  checks <- outer(prefixes, c("_count", "_int", "Count", "Int"), paste0)
+  vectors <- outer(prefixes, c("_integerish", "Integerish"), paste0)
   lintr::Linter(linter_level = "file", function(source_expression) {
     # Extra positional arguments or forwarded dots can supply a tolerance.
     calls <- xml2::xml_find_all(
@@ -53,11 +55,42 @@ count_tolerance_linter <- function(imports) {
     length_one <- xml2::xml_find_first(
       calls, "./SYMBOL_SUB[. = 'len']/following-sibling::expr[1]/NUM_CONST"
     )
-    scalar_vector <- functions %in% c("assert_integerish", "test_integerish", "check_integerish") &
+    scalar_vector <- functions %in% vectors &
       xml2::xml_text(length_one) %in% c("1", "1L")
     lintr::xml_nodes_to_lints(
       calls[identified & (functions %in% checks | scalar_vector)], source_expression,
       "Default tolerance accepts near integers. Use tol = 0 for exact counts and indexes."
+    )
+  })
+}
+
+# Only flag a direct first use of a count argument. An earlier use might
+# validate the argument, and conversions of arbitrary data are often intended.
+count_coercion_linter <- function() {
+  counts <- c("n", "k", "limit", "values", "year", "folds", "iterations", "batch_size",
+              "max_results", "start_index", "position", "mc_iterations")
+  lintr::Linter(linter_level = "file", function(source_expression) {
+    calls <- xml2::xml_find_all(
+      source_expression$full_xml_parsed_content,
+      paste0(
+        "//expr[expr[1]/SYMBOL_FUNCTION_CALL = 'as.integer' and OP-LEFT-PAREN",
+        " and (not(expr[1]/SYMBOL_PACKAGE) or expr[1]/SYMBOL_PACKAGE = 'base')",
+        " and expr[2]/SYMBOL and not(OP-COMMA) and ancestor::expr[FUNCTION]]"
+      )
+    )
+    first_use <- vapply(calls, function(call) {
+      symbol <- xml2::xml_find_first(call, "./expr[2]/SYMBOL")
+      name <- xml2::xml_text(symbol)
+      if (!name %in% counts && !startsWith(name, "n_")) return(FALSE)
+      fn <- xml2::xml_find_first(call, "ancestor::expr[FUNCTION][1]")
+      if (!name %in% xml2::xml_text(xml2::xml_find_all(fn, "./SYMBOL_FORMALS"))) return(FALSE)
+      uses <- xml2::xml_find_all(fn, ".//SYMBOL")
+      first <- uses[xml2::xml_text(uses) == name][[1L]]
+      identical(xml2::xml_path(first), xml2::xml_path(symbol))
+    }, logical(1))
+    lintr::xml_nodes_to_lints(
+      calls[first_use], source_expression,
+      "Direct integer conversion can truncate a count. Validate before converting."
     )
   })
 }
@@ -69,6 +102,7 @@ review_linters <- function(path) {
   production_rules <- list(
     qualified_call_linter = qualified_call_linter(imports),
     count_tolerance_linter = count_tolerance_linter(imports),
+    count_coercion_linter = count_coercion_linter(),
     object_name_linter = lintr::object_name_linter(styles = "snake_case"),
     abbreviation_linter = lintr::object_name_linter(
       regexes = c("descriptive words" = paste0("^(?!(", short_names, ")$).*"))

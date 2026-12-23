@@ -402,7 +402,14 @@ and `test_*` variants. It also covers `integerish` checks with literal
 `len = 1` or `1L`. Prefer `assert_int()` for a scalar that cannot be missing.
 It recognizes explicit qualification and named
 imports, skips ambiguous positional calls and forwarded dots, and leaves
-explicit tolerances for human review. Check wrappers separately.
+explicit tolerances for human review. The rule recognizes both spellings,
+including `assertCount()` and `assert_count()`. Use snake case in new code.
+
+The advisory `count_coercion_linter` flags a direct first use such as
+`as.integer(k)` for common count and index arguments. For example, converting
+`3 - 1e-9` gives 2. Use `assert_count(k, positive = TRUE, tol = 0, coerce = TRUE)`
+when the algorithm needs a positive integer. Check wrappers, branches and
+earlier uses separately. The linter cannot prove that validation ran.
 
 The advisory review also checks production code under `R/` for snake case,
 abbreviations such as `res`, `req` and `nms`, and suffixes such as `_final`
