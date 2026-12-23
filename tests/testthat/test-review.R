@@ -127,3 +127,40 @@ testthat::test_that("a failed package load preserves unused locals without stale
   testthat::expect_length(usage, 1L)
   testthat::expect_match(usage[[1]]$message, "unused")
 })
+
+testthat::test_that("count checks flag implicit tolerance only in identified checkmate calls", {
+  path <- review_fixture(tempfile())
+  on.exit(unlink(path, recursive = TRUE))
+  cat("importFrom(checkmate, assert_count, test_int)\n",
+      file = file.path(path, "NAMESPACE"), append = TRUE)
+  code <- c(
+    "assert_count(limit, positive = TRUE)",
+    "test_int(index)",
+    "checkmate::check_int(x = index, lower = 1)",
+    "assert_count(limit, tol = 0)",
+    "test_int(index, tol = measurement_error)",
+    "checkmate::assert_count(limit, FALSE, TRUE, 0)",
+    "other::assert_count(limit)",
+    "assert_int(index)",
+    "checkmate::assert_number(timeout)",
+    "assert_count(limit, ...)",
+    "'assert_count(limit)'",
+    "assert_count(length(values), positive = TRUE)"
+  )
+  writeLines(code, file.path(path, "R", "input.R"))
+  dir.create(file.path(path, "tests"))
+  writeLines(code, file.path(path, "tests", "mock.R"))
+  rules <- review_linters(path)["count_tolerance_linter"]
+  hits <- lintr::lint_package(path, linters = rules)
+  testthat::expect_equal(vapply(hits, function(x) x$line_number, integer(1)), c(1L, 2L, 3L, 12L))
+  testthat::expect_match(hits[[1L]]$message, "tol = 0")
+})
+
+testthat::test_that("exact counts accept both R numeric types and reject nearby fractions", {
+  valid <- function(value) checkmate::test_count(value, positive = TRUE, tol = 0)
+  testthat::expect_true(valid(2))
+  testthat::expect_true(valid(2L))
+  testthat::expect_true(checkmate::test_count(2 + 1e-9))
+  invalid <- list(2 - 1e-9, 2 + 1e-9, 0, -1, Inf, NA, NULL, "2", c(2, 3))
+  testthat::expect_false(any(vapply(invalid, valid, logical(1))))
+})

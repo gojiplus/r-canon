@@ -1,13 +1,19 @@
 #!/usr/bin/env Rscript
 
 # An advisory review of one package. Keep CI's canonical .lintr independent.
-qualified_call_linter <- function(path) {
+review_imports <- function(path) {
   dependencies <- desc::desc_get_deps(file.path(path, "DESCRIPTION"))
   optional <- dependencies$package[dependencies$type %in% c("Suggests", "Enhances")]
   imports <- parseNamespaceFile(basename(path), dirname(path))$imports
   imported <- unlist(lapply(imports, function(entry) {
     if (is.list(entry) && length(entry) == 2L) paste(entry[[1L]], entry[[2L]], sep = "::")
   }))
+  list(optional = optional, imported = imported)
+}
+
+qualified_call_linter <- function(imports) {
+  optional <- imports$optional
+  imported <- imports$imported
   lintr::Linter(linter_level = "file", function(source_expression) {
     calls <- xml2::xml_find_all(
       source_expression$full_xml_parsed_content,
@@ -28,11 +34,36 @@ qualified_call_linter <- function(path) {
   })
 }
 
+count_tolerance_linter <- function(imports) {
+  checks <- outer(c("assert", "test", "check"), c("count", "int"), paste, sep = "_")
+  lintr::Linter(linter_level = "file", function(source_expression) {
+    # Extra positional arguments or forwarded dots can supply a tolerance.
+    calls <- xml2::xml_find_all(
+      source_expression$full_xml_parsed_content,
+      paste0(
+        "//expr[expr[1]/SYMBOL_FUNCTION_CALL and OP-LEFT-PAREN",
+        " and not(SYMBOL_SUB = 'tol' or expr/SYMBOL = '...')",
+        " and count(OP-COMMA) <= count(EQ_SUB)]"
+      )
+    )
+    functions <- xml2::xml_text(xml2::xml_find_first(calls, "./expr[1]/SYMBOL_FUNCTION_CALL"))
+    packages <- xml2::xml_text(xml2::xml_find_first(calls, "./expr[1]/SYMBOL_PACKAGE"))
+    imported <- paste0("checkmate::", functions) %in% imports$imported
+    identified <- ifelse(is.na(packages), imported, packages == "checkmate")
+    lintr::xml_nodes_to_lints(
+      calls[identified & functions %in% checks], source_expression,
+      "Default tolerance accepts near integers. Use tol = 0 for exact counts and indexes."
+    )
+  })
+}
+
 review_linters <- function(path) {
   short_names <- "res|nms|txt|attrs|cats|tmp|req|resp"
   history <- "new|old|final|fixed|recovery|v[0-9]+"
-  naming <- list(
-    qualified_call_linter = qualified_call_linter(path),
+  imports <- review_imports(path)
+  production_rules <- list(
+    qualified_call_linter = qualified_call_linter(imports),
+    count_tolerance_linter = count_tolerance_linter(imports),
     object_name_linter = lintr::object_name_linter(styles = "snake_case"),
     abbreviation_linter = lintr::object_name_linter(
       regexes = c("descriptive words" = paste0("^(?!(", short_names, ")$).*"))
@@ -43,7 +74,7 @@ review_linters <- function(path) {
   )
   # Test doubles can require exact argument names, e.g. httr2's req.
   source_dir <- paste0(file.path(path, "R"), "/")
-  production <- lapply(naming, function(rule) {
+  production <- lapply(production_rules, function(rule) {
     lintr::Linter(linter_level = "file", function(source_expression) {
       filename <- normalizePath(source_expression$filename, winslash = "/")
       if (!startsWith(filename, source_dir)) return(list())

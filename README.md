@@ -76,8 +76,8 @@ The review loads the checkout with `pkgload`, including its startup code,
 so imports and internal functions resolve against the version under review.
 It skips compilation and attachment. If loading fails, the script reports
 the failure and limits the object usage check to unused local variables.
-The script checks production
-names and imports, looks for unused and unreachable code, and reports repeated
+The script checks names, imports and implicit count tolerances in package
+code. It looks for unused and unreachable code and reports repeated
 function bodies across files. Findings are advisory. The script exits with an
 error if a check cannot run. See [the standard](STANDARD.md) for exceptions.
 This command leaves package files, dependencies and CI unchanged.

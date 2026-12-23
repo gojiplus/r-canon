@@ -71,7 +71,7 @@ machinery; importing the tidyverse metapackage is not a prerequisite.
 | Need | Default to consider |
 |---|---|
 | User-facing errors and warnings | `cli::cli_abort()` / `cli::cli_warn()` for contextual messages; `rlang::abort()` / `rlang::warn()` for structured conditions |
-| Scalar arguments and allowed choices | A consistent set of predicates or `checkmate` assertions; `rlang::arg_match()` for exact choices and `rlang::check_dots_empty()` for unused `...` |
+| Scalar arguments and allowed choices | Prefer `checkmate` assertions; `rlang::arg_match()` for exact choices and `rlang::check_dots_empty()` for unused `...` |
 | Vector type, size, coercion, and recycling | `vctrs` where its semantics fit the API; explicitly define accepted types, missingness, size, and lossy-cast behavior |
 | Package workflow | `usethis`, `devtools`, `roxygen2`, `testthat` edition 3, and `pkgdown` |
 
@@ -82,6 +82,16 @@ checks, `vec_check_size()` for size, and type predicates or `vec_cast()` as
 appropriate. Casting is a deliberate API decision, not a substitute for rejecting
 invalid inputs. Small base-R checks remain appropriate when they express the
 contract clearly; avoid inventing another general-purpose assertion framework.
+
+Document argument types, sizes, special values and return shapes in roxygen.
+Validate each public input once before side effects. Share checks across
+entry points with the same contract. Check missingness, bounds and finiteness
+as needed. Use `assert_count(limit, positive = TRUE, tol = 0)` for a positive
+page size and `assert_int(index, lower = 1, tol = 0)` for a one-based index.
+The [default tolerance](https://mllg.github.io/checkmate/reference/checkCount.html)
+accepts near integers. For exact counts, test that `2` and `2L` pass and
+`2 + 1e-9` and `2 - 1e-9` fail before any request or write. Use an explicit
+tolerance when measured or computed values warrant one.
 
 Give errors stable package-specific classes when callers need to distinguish
 failures. Put machine-readable issue codes, fields, and evidence in condition
@@ -385,6 +395,12 @@ limitation and retains only the unused-local diagnostics from
 lintr to check unused local variables, unreachable code and unused attachments.
 It asks goodpractice for `complexity_unused_internal` and
 `duplicate_function_bodies`. The duplicate check compares different files.
+
+The advisory `count_tolerance_linter` flags omitted tolerances in
+`checkmate` calls to `assert_count()`, `assert_int()` and their `check_*`
+and `test_*` variants. It recognizes explicit qualification and named
+imports, skips ambiguous positional calls and forwarded dots, and leaves
+explicit tolerances for human review. Check wrappers separately.
 
 The advisory review also checks production code under `R/` for snake case,
 abbreviations such as `res`, `req` and `nms`, and suffixes such as `_final`
