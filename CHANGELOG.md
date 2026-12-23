@@ -9,6 +9,9 @@ its own.
 
 ## [Unreleased]
 
+- Add `tools/review.R` for a local advisory review of naming, imports,
+  unreachable code, unused helpers and duplicate function bodies.
+
 - Enable checks for unreachable code and unused package attachments alongside
   the default check for unused local variables. Exempt the test runner from
   the attachment rule and document advisory package-wide checks. Copy the updated `.lintr`

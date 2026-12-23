@@ -59,6 +59,24 @@ is the census: what is on CRAN under whose name, what drifted on census day,
 and what is out of scope with reasons. A weekly CI job clones `FLEET` and
 writes the current drift table to the run summary.
 
+## Review a package locally
+
+Install the review tools once in your development library.
+
+```r
+install.packages(c("lintr", "goodpractice", "desc", "xml2"))
+```
+
+```bash
+Rscript --vanilla tools/review.R /path/to/package
+```
+
+Omit the directory to review the current package. The script checks production
+names and imports, looks for unused and unreachable code, and reports repeated
+function bodies across files. Findings are advisory. The script exits with an
+error if a check cannot run. See [the standard](STANDARD.md) for exceptions.
+This command leaves package files, dependencies and CI unchanged.
+
 ## Checking for drift
 
 ```bash

@@ -374,16 +374,24 @@ individual tests. In lintr 3.4.0 a default `stop()` in `switch()` can
 trigger a [false positive](https://github.com/r-lib/lintr/pull/3085).
 Recheck with the upstream fix before suppressing a warning.
 
-For a package-wide review, run the following with goodpractice 1.2.0 or
-later from the package root. Keep it advisory and outside package dependencies.
+For a package-wide review, run `Rscript --vanilla tools/review.R /path/to/package`
+from r-canon with lintr 3.4.0 or later, goodpractice 1.2.0 or later, desc and xml2.
+Keep these review tools outside the package dependencies. The command uses
+lintr to check unused local variables, unreachable code and unused attachments.
+It asks goodpractice for `complexity_unused_internal` and
+`duplicate_function_bodies`. The duplicate check compares different files.
 
-```r
-audit <- goodpractice::gp(
-  checks = c("complexity_unused_internal", "duplicate_function_bodies")
-)
-goodpractice::results(audit)
-goodpractice::failed_positions(audit)
-```
+The advisory review also checks production code under `R/` for snake case,
+abbreviations such as `res`, `req` and `nms`, and suffixes such as `_final`
+and `_v2`. Prefer names that describe meaning. Keep names required by an
+external interface, including S3 methods and callbacks. Tests and vignettes
+often illustrate external APIs, so they only get the dead code checks.
+
+When `NAMESPACE` imports a specific function with `importFrom`, use the bare
+name unless shadowing would change its meaning. For required checkmate
+assertions, declare `@importFrom checkmate assert_string` (or the assertion
+you use), regenerate `NAMESPACE`, then call `assert_string()`. Keep optional
+dependencies qualified. The advisory check skips Suggests and Enhances.
 
 An `NA` result means the check did not finish. Check reported names against
 `NAMESPACE`, operator calls, callbacks, test helpers and build exclusions.
