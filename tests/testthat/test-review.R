@@ -145,14 +145,19 @@ testthat::test_that("count checks flag implicit tolerance only in identified che
     "checkmate::assert_number(timeout)",
     "assert_count(limit, ...)",
     "'assert_count(limit)'",
-    "assert_count(length(values), positive = TRUE)"
+    "assert_count(length(values), positive = TRUE)",
+    "checkmate::assert_integerish(n, len = 1L)",
+    "checkmate::test_integerish(n, len = 1, lower = 1)",
+    "checkmate::test_integerish(values, len = 2)",
+    "checkmate::test_integerish(values)",
+    "checkmate::test_integerish(n, len = 1, tol = 0)"
   )
   writeLines(code, file.path(path, "R", "input.R"))
   dir.create(file.path(path, "tests"))
   writeLines(code, file.path(path, "tests", "mock.R"))
   rules <- review_linters(path)["count_tolerance_linter"]
   hits <- lintr::lint_package(path, linters = rules)
-  testthat::expect_equal(vapply(hits, function(x) x$line_number, integer(1)), c(1L, 2L, 3L, 12L))
+  testthat::expect_equal(vapply(hits, function(x) x$line_number, integer(1)), c(1L, 2L, 3L, 12L, 13L, 14L))
   testthat::expect_match(hits[[1L]]$message, "tol = 0")
 })
 

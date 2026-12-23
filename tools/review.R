@@ -50,8 +50,13 @@ count_tolerance_linter <- function(imports) {
     packages <- xml2::xml_text(xml2::xml_find_first(calls, "./expr[1]/SYMBOL_PACKAGE"))
     imported <- paste0("checkmate::", functions) %in% imports$imported
     identified <- ifelse(is.na(packages), imported, packages == "checkmate")
+    length_one <- xml2::xml_find_first(
+      calls, "./SYMBOL_SUB[. = 'len']/following-sibling::expr[1]/NUM_CONST"
+    )
+    scalar_vector <- functions %in% c("assert_integerish", "test_integerish", "check_integerish") &
+      xml2::xml_text(length_one) %in% c("1", "1L")
     lintr::xml_nodes_to_lints(
-      calls[identified & functions %in% checks], source_expression,
+      calls[identified & (functions %in% checks | scalar_vector)], source_expression,
       "Default tolerance accepts near integers. Use tol = 0 for exact counts and indexes."
     )
   })

@@ -398,7 +398,9 @@ It asks goodpractice for `complexity_unused_internal` and
 
 The advisory `count_tolerance_linter` flags omitted tolerances in
 `checkmate` calls to `assert_count()`, `assert_int()` and their `check_*`
-and `test_*` variants. It recognizes explicit qualification and named
+and `test_*` variants. It also covers `integerish` checks with literal
+`len = 1` or `1L`. Prefer `assert_int()` for a scalar that cannot be missing.
+It recognizes explicit qualification and named
 imports, skips ambiguous positional calls and forwarded dots, and leaves
 explicit tolerances for human review. Check wrappers separately.
 
