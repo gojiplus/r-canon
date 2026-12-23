@@ -94,3 +94,36 @@ testthat::test_that("unused attachments skip only the common test runner", {
   testthat::expect_identical(audit$lints[[1]]$linter, "unused_import_linter")
   testthat::expect_identical(basename(audit$lints[[1]]$filename), "test-example.R")
 })
+
+testthat::test_that("resolve local helpers and imports while catching real mistakes", {
+  path <- review_fixture(tempfile())
+  on.exit(unlink(path, recursive = TRUE))
+  cat("importFrom(tools, file_ext)\n", file = file.path(path, "NAMESPACE"), append = TRUE)
+  writeLines("read_value <- function(path) file_ext(path)", file.path(path, "R", "reader.R"))
+  writeLines(c(
+    "get_value <- function(path) {", "  unused <- 1", "  missing_helper(read_value(path))", "}"
+  ), file.path(path, "R", "first.R"))
+  invisible(capture.output(audit <- review_package(path)))
+  usage <- Filter(function(x) x$linter == "object_usage_linter", audit$lints)
+  messages <- vapply(usage, function(x) x$message, character(1))
+  testthat::expect_true(any(grepl("unused", messages)))
+  testthat::expect_true(any(grepl("missing_helper", messages)))
+  testthat::expect_false(any(grepl("read_value|file_ext", messages)))
+})
+
+testthat::test_that("a failed package load preserves unused locals without stale call warnings", {
+  path <- review_fixture(tempfile())
+  on.exit(unlink(path, recursive = TRUE))
+  writeLines(c(
+    "stop('simulated missing native library')",
+    "get_value <- function() {", "  unused <- 1", "  read_value()", "}"
+  ), file.path(path, "R", "first.R"))
+  writeLines("read_value <- function() 1", file.path(path, "R", "reader.R"))
+  testthat::expect_message(
+    invisible(capture.output(audit <- review_package(path))),
+    "Could not load checkout"
+  )
+  usage <- Filter(function(x) x$linter == "object_usage_linter", audit$lints)
+  testthat::expect_length(usage, 1L)
+  testthat::expect_match(usage[[1]]$message, "unused")
+})

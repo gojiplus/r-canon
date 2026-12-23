@@ -375,8 +375,13 @@ trigger a [false positive](https://github.com/r-lib/lintr/pull/3085).
 Recheck with the upstream fix before suppressing a warning.
 
 For a package-wide review, run `Rscript --vanilla tools/review.R /path/to/package`
-from r-canon with lintr 3.4.0 or later, goodpractice 1.2.0 or later, desc and xml2.
-Keep these review tools outside the package dependencies. The command uses
+from r-canon with lintr 3.4.0 or later, goodpractice 1.2.0 or later, desc, xml2 and pkgload.
+Keep these review tools outside the package dependencies. Review trusted
+code only. The tool uses `pkgload::load_all()` to resolve imports and helpers
+against the current checkout. This executes top-level code and load hooks.
+It skips compilation and attachment. If loading fails, the tool reports the
+limitation and retains only the unused-local diagnostics from
+`object_usage_linter()`. The command uses
 lintr to check unused local variables, unreachable code and unused attachments.
 It asks goodpractice for `complexity_unused_internal` and
 `duplicate_function_bodies`. The duplicate check compares different files.

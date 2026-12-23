@@ -57,6 +57,22 @@ review_linters <- function(path) {
   ))
 }
 
+load_checkout <- function(path) {
+  # object_usage_linter resolves calls in getNamespace(package). Without
+  # the checkout this can silently inspect a different installed release.
+  tryCatch({
+    pkgload::load_all(
+      path, attach = FALSE, compile = FALSE, helpers = FALSE,
+      attach_testthat = FALSE, quiet = TRUE, warn_conflicts = FALSE
+    )
+    TRUE
+  }, error = function(error) {
+    message("Could not load checkout. Checking only unused locals for object usage.\n",
+            conditionMessage(error))
+    FALSE
+  })
+}
+
 review_package <- function(path = ".") {
   path <- normalizePath(path, winslash = "/", mustWork = TRUE)
   description <- file.path(path, "DESCRIPTION")
@@ -69,6 +85,7 @@ review_package <- function(path = ".") {
   }
 
   cat("Advisory review of ", path, "\n", sep = "")
+  loaded <- load_checkout(path)
   findings <- lintr::lint_package(
     path, linters = review_linters(path), parse_settings = FALSE,
     exclusions = list(
@@ -76,6 +93,12 @@ review_package <- function(path = ".") {
       "tests/testthat.R" = list(unused_import_linter = Inf)
     )
   )
+  if (!loaded) {
+    keep <- vapply(findings, function(finding) {
+      finding$linter != "object_usage_linter" || startsWith(finding$message, "local variable ")
+    }, logical(1))
+    findings <- structure(findings[keep], class = "lints")
+  }
   print(findings)
   checks <- c("complexity_unused_internal", "duplicate_function_bodies")
   audit <- goodpractice::gp(path = path, checks = checks)

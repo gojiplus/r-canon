@@ -64,14 +64,19 @@ writes the current drift table to the run summary.
 Install the review tools once in your development library.
 
 ```r
-install.packages(c("lintr", "goodpractice", "desc", "xml2"))
+install.packages(c("lintr", "goodpractice", "desc", "xml2", "pkgload"))
 ```
 
 ```bash
 Rscript --vanilla tools/review.R /path/to/package
 ```
 
-Omit the directory to review the current package. The script checks production
+Omit the directory to review the current package. Run on trusted code only.
+The review loads the checkout with `pkgload`, including its startup code,
+so imports and internal functions resolve against the version under review.
+It skips compilation and attachment. If loading fails, the script reports
+the failure and limits the object usage check to unused local variables.
+The script checks production
 names and imports, looks for unused and unreachable code, and reports repeated
 function bodies across files. Findings are advisory. The script exits with an
 error if a check cannot run. See [the standard](STANDARD.md) for exceptions.

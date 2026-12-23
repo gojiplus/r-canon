@@ -170,7 +170,7 @@ jobs:
           use-public-rspm: true
 
       - name: Install tool test dependencies
-        run: install.packages(c("yaml", "testthat", "lintr", "goodpractice", "desc", "xml2"))
+        run: install.packages(c("yaml", "testthat", "lintr", "goodpractice", "desc", "xml2", "pkgload", "checkmate"))
         shell: Rscript {0}
 
       - name: Test workflow parsing and package review
