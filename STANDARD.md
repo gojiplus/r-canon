@@ -347,10 +347,16 @@ against the thing consistency is for.
 
 ## Lint and style
 
-The config is one canonical `.lintr`, at the root of this repo. It is lintr's
-tidyverse defaults with exactly two deviations, both measured from the fleet
-rather than invented:
+The canonical `.lintr` at the root of this repository starts with lintr's
+defaults. Keep the default `object_usage_linter()` to flag local variables
+that may go unused. Enable two additional checks alongside the existing
+line length and naming rules.
 
+- **`unreachable_code_linter()`** flags code after an unconditional
+  `return()` or `stop()` and blocks such as `if (FALSE)`.
+- **`unused_import_linter()`** flags packages attached with `library()` or
+  `require()` that appear unused in that file. Check for side effects such
+  as method registration before removing an attachment.
 - **`line_length_linter(100L)`.** Three fleet configs had already chosen 100,
   and two more disabled the linter entirely rather than live with 80. 100 is
   the strictest bound the fleet has ever voluntarily held.
@@ -361,6 +367,29 @@ rather than invented:
   was to disable the linter outright. `SNAKE_CASE` covers package constants —
   `guess` keeps 33 of them in one file, and there is no version of "rename
   `VALID_RESPONSE_VALUES`" that improves that code.
+
+The test runner `tests/testthat.R` attaches the package for tests in other
+files. Only the unused attachment check skips this runner. Keep it on for
+individual tests. In lintr 3.4.0 a default `stop()` in `switch()` can
+trigger a [false positive](https://github.com/r-lib/lintr/pull/3085).
+Recheck with the upstream fix before suppressing a warning.
+
+For a package-wide review, run the following with goodpractice 1.2.0 or
+later from the package root. Keep it advisory and outside package dependencies.
+
+```r
+audit <- goodpractice::gp(
+  checks = c("complexity_unused_internal", "duplicate_function_bodies")
+)
+goodpractice::results(audit)
+goodpractice::failed_positions(audit)
+```
+
+An `NA` result means the check did not finish. Check reported names against
+`NAMESPACE`, operator calls, callbacks, test helpers and build exclusions.
+A pair of helpers can reference each other without either being reachable
+from a public function. Check for repeated definitions under the same name
+separately. A later assignment can silently replace an earlier function.
 
 Two paths are excluded because nobody writes them by hand: `R/RcppExports.R`
 (Rcpp generates it) and `tests/testthat/_fixtures` (where `httptest2` records

@@ -9,6 +9,11 @@ its own.
 
 ## [Unreleased]
 
+- Enable checks for unreachable code and unused package attachments alongside
+  the default check for unused local variables. Exempt the test runner from
+  the attachment rule and document advisory package-wide checks. Copy the updated `.lintr`
+  into each consuming package when upgrading the shared workflow.
+
 ## v2.5.0
 
 Removes the link check's `exclude` input, which strictly calls for a major

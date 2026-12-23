@@ -142,6 +142,15 @@ jobs:
         # standard-setter's own R code passes the standard it sets.
         run: |
           install.packages("lintr")
+          probes <- c(
+            object_usage_linter = "f <- function() { unused <- 1 }",
+            unreachable_code_linter = "if (FALSE) { 1 }",
+            unused_import_linter = "library(stats)"
+          )
+          for (rule in names(probes)) {
+            findings <- lintr::lint(text = probes[[rule]], parse_settings = TRUE)
+            stopifnot(rule %in% vapply(findings, function(x) x$linter, character(1)))
+          }
           lints <- lintr::lint_dir("tools")
           print(lints)
           quit(status = as.integer(length(lints) > 0))
