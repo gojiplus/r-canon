@@ -284,11 +284,14 @@ deployed it.
 
 ## The other site: Sphinx via rd2sphinx
 
-`pkgdown` is the default and most packages should stay on it. A package may
-instead publish a Sphinx site built by
-[rd2sphinx](https://github.com/gojiplus/rd2sphinx), which reads `man/*.Rd`
-through R's own Rd parser and writes semantic Sphinx objects. The shim is
-`sphinx-docs.yml`, calling `reusable-sphinx.yml`:
+Use `pkgdown` for new sites. The [Sphinx workflow](.github/workflows/reusable-sphinx.yml)
+installs `rd2sphinx` from `gojiplus/rd2sphinx`, which currently returns HTTP 404.
+Until that source is available, callers that need the installation step cannot
+build a site.
+
+The `rd2sphinx` package reads `man/*.Rd` through R's own Rd parser and writes
+semantic Sphinx objects. The following `sphinx-docs.yml` calls the reusable
+workflow.
 
 ```yaml
 name: sphinx-docs
