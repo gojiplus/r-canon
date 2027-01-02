@@ -96,7 +96,7 @@ inherits whatever the caller granted.
 ## v2.1.0
 
 Added `reusable-sphinx.yml`, a site build for packages documented with
-[rd2sphinx](https://github.com/gojiplus/rd2sphinx) instead of pkgdown. It
+[rd2sphinx](STANDARD.md#the-other-site-sphinx-via-rd2sphinx) instead of pkgdown. It
 renders the package's Rd topics into semantic Sphinx objects and builds them
 with `sphinx-build -W --keep-going`, uploading the HTML as an artifact and
 deploying to Pages only when the caller passes `deploy: true`.
